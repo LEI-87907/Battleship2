@@ -1,28 +1,20 @@
-# ── Stage 1: Build ────────────────────────────────────────────────────────────
-# Use a slim version of Java 21 (or your preferred version)
-FROM maven:3.9-eclipse-temurin-21 AS build
+# Imagem Docker do servidor REST do jogo Battleship (Spring Boot).
+# Antes do "docker build" é preciso gerar o jar com:  mvn clean package
+#
+#   docker build -t battleship-game:latest .
+#   docker run --rm -p 8080:8080 battleship-game:latest
 
-# Set the working directory inside the container
-WORKDIR /app
-
-# Copy pom.xml first so Maven dependency layer is cached between builds
-COPY pom.xml .
-RUN mvn dependency:go-offline -q
-
-# Copy source and build the fat JAR (skipping tests for the image build)
-COPY src ./src
-RUN mvn clean package -DskipTests -q
-
-# ── Stage 2: Run ──────────────────────────────────────────────────────────────
+# Imagem base só com o Java 21 (JRE), em Alpine Linux para ficar pequena
 FROM eclipse-temurin:21-jre-alpine
 
+# Pasta de trabalho dentro do contentor
 WORKDIR /app
 
-# Copy only the executable JAR from the build stage
-COPY --from=build /app/target/BattleshipGamePlayer-2.0.jar app.jar
+# Copia o jar executável (fat jar criado pelo maven-shade-plugin)
+COPY target/BattleshipGamePlayer-2.0.jar app.jar
 
-# Expose the REST server port (the port your server listens on)
+# Porta em que o servidor REST fica à escuta (server.port no application.properties)
 EXPOSE 8080
 
-# Runs the app, enabling assertions for better debugging
-ENTRYPOINT ["java", "-ea", "-jar", "app.jar"]
+# Arranca o servidor
+ENTRYPOINT ["java", "-jar", "app.jar"]
