@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Battleship 2.0 — Batalha Naval dos Descobrimentos</title>
+  <meta name="description" content="Battleship 2.0: jogo da Batalha Naval dos Descobrimentos em Java, com servidor REST, testes JUnit e pipeline de CI/CD.">
+  <style>
+    :root {
+      --navy: #0b2545;
+      --sea: #13315c;
+      --wave: #1f6feb;
+      --sand: #f4efe6;
+      --ink: #1d2433;
+      --muted: #5b6478;
+      --card: #ffffff;
+      --line: #e3e7ef;
+      --ok: #1a7f37;
+      --wip: #9a6700;
+      --no: #cf222e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      color: var(--ink);
+      background: var(--sand);
+      line-height: 1.6;
+    }
+    a { color: var(--wave); }
+    code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+    header {
+      background: linear-gradient(160deg, var(--navy) 0%, var(--sea) 70%, #1b4b7a 100%);
+      color: #fff;
+      padding: 3.5rem 1.25rem 4.5rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    header::after {
+      content: "";
+      position: absolute; left: 0; right: 0; bottom: -1px; height: 40px;
+      background: radial-gradient(40px 20px at 40px 0, transparent 98%, var(--sand) 100%) repeat-x;
+      background-size: 80px 40px;
+    }
+    header .anchor { font-size: 3rem; line-height: 1; }
+    header h1 { margin: .5rem 0 .25rem; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: .5px; }
+    header p { margin: 0 auto; max-width: 640px; color: #d6e2f5; }
+    .badges { margin-top: 1.25rem; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+    .badge {
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+      color: #fff; padding: .25rem .75rem; border-radius: 999px; font-size: .85rem; text-decoration: none;
+    }
+
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(244,239,230,.92); backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--line);
+    }
+    nav ul {
+      list-style: none; margin: 0 auto; padding: .6rem 1rem; max-width: 1040px;
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    }
+    nav a { text-decoration: none; color: var(--sea); font-weight: 600; font-size: .95rem; }
+    nav a:hover { color: var(--wave); }
+
+    main { max-width: 1040px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    section { margin-bottom: 2.5rem; }
+    h2 { color: var(--navy); font-size: 1.6rem; margin: 0 0 1rem; border-left: 5px solid var(--wave); padding-left: .6rem; }
+    h3 { color: var(--sea); margin: 1.25rem 0 .5rem; }
+
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.1rem 1.2rem; box-shadow: 0 1px 2px rgba(11,37,69,.06);
+    }
+    .card h3 { margin-top: 0; }
+    .card a.btn {
+      display: inline-block; margin-top: .5rem; padding: .45rem .9rem; border-radius: 8px;
+      background: var(--wave); color: #fff; text-decoration: none; font-weight: 600; font-size: .9rem;
+    }
+    .card a.btn:hover { background: var(--sea); }
+
+    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+    th, td { text-align: left; padding: .65rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #eef3fb; color: var(--navy); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+    .ok { color: var(--ok); font-weight: 700; }
+    .wip { color: var(--wip); font-weight: 700; }
+    .no { color: var(--no); font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+
+    pre {
+      background: var(--navy); color: #e6edf3; padding: 1rem 1.1rem; border-radius: 10px;
+      overflow-x: auto; font-size: .9rem;
+    }
+    p code, li code, td code { background: #e8eef8; padding: .1rem .35rem; border-radius: 5px; font-size: .9em; }
+
+    ol.pipeline { counter-reset: step; list-style: none; padding: 0; display: grid; gap: .6rem; }
+    ol.pipeline li {
+      counter-increment: step; background: var(--card); border: 1px solid var(--line);
+      border-radius: 10px; padding: .6rem .9rem .6rem 3rem; position: relative;
+    }
+    ol.pipeline li::before {
+      content: counter(step); position: absolute; left: .8rem; top: 50%; transform: translateY(-50%);
+      width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--wave); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: .85rem;
+    }
+    ul.check { list-style: none; padding-left: 0; }
+    ul.check li::before { content: "⚓ "; }
+
+    details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem 1rem; }
+    details + details { margin-top: .6rem; }
+    summary { cursor: pointer; font-weight: 600; color: var(--sea); }
+
+    footer { text-align: center; color: var(--muted); font-size: .9rem; padding: 2rem 1rem; border-top: 1px solid var(--line); }
+
+    @media (max-width: 600px) {
+      header { padding: 2.5rem 1rem 3.5rem; }
+      nav ul { gap: .6rem; }
+      h2 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="anchor">⚓</div>
+  <h1>Battleship 2.0</h1>
+  <p>Uma versão moderna do clássico jogo da Batalha Naval, ambientada na época dos Descobrimentos (século XVII), desenvolvida com boas práticas de engenharia de software.</p>
+  <div class="badges">
+    <span class="badge">Java 21</span>
+    <span class="badge">Maven</span>
+    <span class="badge">JUnit 5</span>
+    <span class="badge">Spring Boot</span>
+    <span class="badge">Docker</span>
+    <a class="badge" href="https://github.com/LEI-87907/Battleship2/actions">CI/CD: GitHub Actions</a>
+  </div>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#equipa">Equipa</a></li>
+    <li><a href="#documentacao">Documentação</a></li>
+    <li><a href="#sobre">Sobre o jogo</a></li>
+    <li><a href="#funcionalidades">Funcionalidades</a></li>
+    <li><a href="#executar">Executar</a></li>
+    <li><a href="#pipeline">Pipeline CI/CD</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <section id="equipa">
+    <h2>Equipa</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Curso</th><th>Número</th><th>Nome</th><th>GitHub</th></tr></thead>
+        <tbody>
+          <tr><td>LEI-PL</td><td>87907</td><td>Pedro Vicente</td><td><a href="https://github.com/LEI-87907">LEI-87907</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>User story implementada na Ficha 2: <a href="https://github.com/LEI-87907/Battleship2/issues/1">#1 Exportar o histórico de rajadas para PDF</a>.</p>
+  </section>
+
+  <section id="documentacao">
+    <h2>Documentação e relatórios</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>📘 Javadoc</h3>
+        <p>Documentação da API de todas as classes do jogo e do servidor REST.</p>
+        <a class="btn" href="apidocs/index.html">Abrir o Javadoc</a>
+      </div>
+      <div class="card">
+        <h3>🧭 Site do projeto (Maven)</h3>
+        <p>Resumo do projeto, equipa, dependências e plugins, gerado com <code>mvn site</code>.</p>
+        <a class="btn" href="summary.html">Abrir o site Maven</a>
+      </div>
+      <div class="card">
+        <h3>🐳 Imagem Docker</h3>
+        <p>Imagem <code>battleship-game</code> publicada automaticamente no Docker Hub.</p>
+        <a class="btn" href="https://hub.docker.com/r/pedrofv6/battleship-game">Ver no Docker Hub</a>
+      </div>
+      <div class="card">
+        <h3>🔎 Qualidade do código</h3>
+        <p>Análise estática e <em>Quality Gate</em> no SonarQube Cloud.</p>
+        <a class="btn" href="https://sonarcloud.io/project/overview?id=LEI-87907_Battleship2">Ver no SonarQube Cloud</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="sobre">
+    <h2>Sobre o jogo</h2>
+    <p>Este projeto serve de modelo e referência para o ensino de <strong>Programação Orientada a Objetos</strong> e de <strong>Qualidade de Software</strong>. Simula uma batalha naval em que os jogadores posicionam a sua frota e tentam afundar a frota inimiga.</p>
+    <h3>As regras</h3>
+    <p>O jogo decorre numa grelha de 10×10. Cada posição é dada por um par <code>(x, y)</code> com <code>x, y ∈ {0, …, 9}</code>. Um tiro acerta quando a posição disparada coincide com uma das posições ocupadas por um navio.</p>
+    <h3>Lógica de uma partida</h3>
+    <ol class="pipeline">
+      <li>Início do jogo e posicionamento dos navios</li>
+      <li>Vez do jogador: escolha das coordenadas a disparar</li>
+      <li>Resultado: água ou navio atingido (e se foi afundado)</li>
+      <li>Vez do adversário (IA), e assim sucessivamente até uma frota ser afundada</li>
+    </ol>
+  </section>
+
+  <section id="funcionalidades">
+    <h2>Funcionalidades</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Funcionalidade</th><th>Descrição</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>Grelha</td><td>Geração flexível de tabuleiros N×N.</td><td class="ok">✔ Concluído</td></tr>
+          <tr><td>Tipos de navios</td><td>Galeões, Fragatas, Naus, Caravelas e Barcas (tema do século XVII).</td><td class="ok">✔ Concluído</td></tr>
+          <tr><td>Relatório em PDF</td><td>Exportação do histórico de rajadas para PDF.</td><td class="ok">✔ Concluído</td></tr>
+          <tr><td>Servidor REST</td><td>Oponente acessível por HTTP (Spring Boot, porta 8080).</td><td class="ok">✔ Concluído</td></tr>
+          <tr><td>Oponente IA</td><td>Sistema de alvos baseado em heurísticas.</td><td class="wip">◐ Em curso</td></tr>
+          <tr><td>Multijogador em rede</td><td>Jogo entre vários jogadores através de sockets.</td><td class="no">✘ Por fazer</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Tecnologias</h3>
+    <ul class="check">
+      <li><strong>Linguagem:</strong> Java 21</li>
+      <li><strong>Build:</strong> Maven (jar executável com o <code>maven-shade-plugin</code>)</li>
+      <li><strong>Testes:</strong> JUnit 5</li>
+      <li><strong>Logging:</strong> Log4j2</li>
+      <li><strong>Servidor:</strong> Spring Boot (REST)</li>
+      <li><strong>Distribuição:</strong> Docker e Docker Hub</li>
+    </ul>
+  </section>
+
+  <section id="executar">
+    <h2>Como executar</h2>
+    <h3>Com Docker (recomendado)</h3>
+    <p>A imagem mais recente está no Docker Hub:</p>
+<pre>docker run --rm -p 8080:8080 pedrofv6/battleship-game:latest</pre>
+    <p>O servidor fica disponível em <code>http://localhost:8080</code>.</p>
+    <h3>A partir do código</h3>
+<pre>git clone https://github.com/LEI-87907/Battleship2.git
+cd Battleship2
+mvn clean package
+java -jar target/BattleshipGamePlayer-2.0.jar</pre>
+    <h3>Testes</h3>
+<pre>mvn test
+mvn -Dtest=NomeDaClasse test   # para correr só uma classe de testes</pre>
+  </section>
+
+  <section id="pipeline">
+    <h2>Pipeline de CI/CD</h2>
+    <p>Em cada <em>push</em> para o ramo <code>main</code>, o workflow <code>completeWorkflow.yaml</code> do GitHub Actions executa, por esta ordem:</p>
+    <ol class="pipeline">
+      <li>Checkout do código</li>
+      <li>Verificação das dependências</li>
+      <li>Compilação (<code>mvn clean compile</code>)</li>
+      <li>Testes unitários (<code>mvn test</code>)</li>
+      <li>Análise no SonarQube Cloud e validação do <em>Quality Gate</em></li>
+      <li>Construção da imagem Docker</li>
+      <li>Publicação da imagem no Docker Hub</li>
+      <li>Atualização desta documentação no GitHub Pages</li>
+    </ol>
+  </section>
+
+  <section id="roadmap">
+    <h2>Roadmap</h2>
+    <ul class="check">
+      <li>✔ Implementação básica da grelha</li>
+      <li>✔ Validação do posicionamento dos navios</li>
+      <li>☐ Efeitos sonoros</li>
+      <li>☐ Mecânica de "nevoeiro de guerra"</li>
+      <li>☐ <strong>Integração multijogador</strong> (prioridade alta)</li>
+    </ul>
+
+    <h3>Treino do oponente de IA</h3>
+    <details>
+      <summary>Protocolo de comunicação (Ficha 2, Parte C)</summary>
+      <p>As regras da Batalha Naval dos Descobrimentos foram explicadas a um LLM, que gerou tabuleiros com o Galeão virado a Norte, Sul, Este e Oeste, todos de acordo com as regras (11 navios, sem contacto entre navios e Galeão em forma de T). O protocolo das rajadas em JSON foi ensinado com <em>few-shot prompting</em>.</p>
+    </details>
+    <details>
+      <summary>Estratégia de jogo (Ficha 2, Parte D)</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Jogo 1 (prompt do guião)</th><th>Jogo 2 (prompt melhorado)</th></tr></thead>
+          <tbody>
+            <tr><td>Rajadas até afundar a frota</td><td>20</td><td>22</td></tr>
+            <tr><td>Tiros certeiros</td><td>27/60 (45%)</td><td>27/66 (41%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>No segundo jogo a perseguição dos navios atingidos melhorou claramente e deixou de haver tiros nas diagonais e nos halos dos navios afundados.</p>
+    </details>
+  </section>
+
+</main>
+
+<footer>
+  Battleship 2.0 · Engenharia de Software · ISCTE-IUL 2026/2027 ·
+  <a href="https://github.com/LEI-87907/Battleship2">Repositório no GitHub</a>
+</footer>
+
+</body>
+</html>
